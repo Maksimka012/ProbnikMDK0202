@@ -1,7 +1,11 @@
 ﻿using Common;
 using HtmlAgilityPack;
+using Newtonsoft.Json;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json.Nodes;
 using System.Timers;
 
 namespace Parser
@@ -35,9 +39,37 @@ namespace Parser
             Timer.Elapsed += TimerTick;
             Timer.Start();
 
+            AsyncGetContent();
+            StartServer();
+
             Console.Read();
         }
 
+
+        public static void StartServer()
+        {
+            IPAddress ip = IPAddress.Parse("127.0.0.1");
+            IPEndPoint end = new IPEndPoint(ip, 5000);
+            Socket listner = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+            listner.Bind(end);
+            listner.Listen(10);
+
+            while (true)
+            {
+                Socket handler = listner.Accept();
+                byte[] bytes = new byte[10000];
+                int lbytes = handler.Receive(bytes);
+                string message = Encoding.UTF8.GetString(bytes, 0, lbytes);
+                Command command = JsonConvert.DeserializeObject<Command>(message);
+
+                if(command.Message == "start")
+                {
+                    string response = JsonConvert.SerializeObject(News);
+                    bytes = Encoding.UTF8.GetBytes(response);
+                    handler.Send(bytes);
+                }
+            }
+        }
         public static void TimerTick(object sender, ElapsedEventArgs e)
         {
             AsyncGetContent();
@@ -85,7 +117,7 @@ namespace Parser
                     string desc = HtmlEntity.DeEntitize(item.SelectSingleNode(".//p[not(@class)]")?.InnerText ?? "");
                     string date = HtmlEntity.DeEntitize(item.SelectSingleNode(".//div[@class='news__date']")?.InnerText ?? "");
                     string src = HtmlEntity.DeEntitize(item.SelectSingleNode(".//div[@class='news__title']/a")?.GetAttributeValue("href", "")?? "");
-                    string srcimg = HtmlEntity.DeEntitize(item.SelectSingleNode(".//div[@class='news__image']/img")?.GetAttributeValue("src", "") ?? "");
+                    string srcimg = HtmlEntity.DeEntitize(item.SelectSingleNode(".//div[@class='news__image']/a/img")?.GetAttributeValue("src", "") ?? "");
 
                     DateTime nDate = DateTime.Parse(date);
                     if (nDate.Month != Month) continue;
@@ -93,6 +125,7 @@ namespace Parser
                     News nNew = new News(name, desc, nDate, src, srcimg);
                     News.Add(nNew);
                 }
+                Console.WriteLine("Завершил парсинг");
 
             } catch (Exception ex)
             {
