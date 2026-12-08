@@ -45,7 +45,7 @@ namespace Parser
 
         public static async void AsyncGetContent()
         {
-            string content = GetContent();
+            string content = await GetContent();
             ParseContent(content);
         }
 
@@ -68,7 +68,7 @@ namespace Parser
                 return null;
             }
         }
-        public void ParseContent(string content)
+        public static void ParseContent(string content)
         {
             try
             {
@@ -91,6 +91,7 @@ namespace Parser
                     if (nDate.Month != Month) continue;
 
                     News nNew = new News(name, desc, nDate, src, srcimg);
+                    News.Add(nNew);
                 }
 
             } catch (Exception ex)
