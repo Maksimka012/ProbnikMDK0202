@@ -4,10 +4,10 @@
     {
         public string Name { get; set; }
         public string Desc { get; set; }
-        public string Date { get; set; }
+        public DateTime Date { get; set; }
         public string Src { get; set; }
         public string SrcImg { get; set; }
-        public News(string name, string desc, string date, string src, string srcImg)
+        public News(string name, string desc, DateTime date, string src, string srcImg)
         {
             Name = name;
             Desc = desc;
